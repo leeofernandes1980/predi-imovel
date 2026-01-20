@@ -1,5 +1,15 @@
 # 🏡 Sistema Inteligente de Precificação Imobiliária
 
+## 🚀 Demonstração Direta
+
+Para testar o modelo em tempo real, acesse o link abaixo:
+
+[![Streamlit App](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://sistema-precificacao-imobiliaria.streamlit.app/)
+
+> **Dica:** Se o link acima exibir uma mensagem de "hibernação" (Zzzz), basta clicar em **"Yes, get this app back up!"** e aguardar alguns segundos para o servidor reiniciar.
+
+---
+
 Aplicação web desenvolvida com **Streamlit** e **Machine Learning** para estimar o preço de imóveis residenciais a partir de características estruturais e de localização.
 
 O projeto integra **modelo de rede neural treinado com TensorFlow/Keras**, **pré-processamento com Scikit-learn** e uma **interface visual moderna**, realizado para um trabalho para minha Pós-graduação em Inteligência Artificial e Machine Learning.
