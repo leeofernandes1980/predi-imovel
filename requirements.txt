@@ -5,3 +5,5 @@ scikit-learn==1.5.1
 tensorflow==2.16.1
 joblib==1.4.2
 streamlit-extras
+
+# Observação: tensorflow==2.16.1 requer Python 3.9-3.12 (não roda em 3.13+).

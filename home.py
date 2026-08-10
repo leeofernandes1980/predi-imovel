@@ -58,7 +58,7 @@ body {
 
 # ----------- TÍTULO PRINCIPAL -----------
 st.markdown("<h1 class='big-title'>🏡 Precificação Inteligente de Imóveis</h1>", unsafe_allow_html=True)
-st.markdown("<p class='sub-title'>Use inteligência artificial para prever valores imobiliários com mais precisão e confiança.</p>", unsafe_allow_html=True)
+st.markdown("<p class='sub-title'>Use inteligência artificial para prever valores de aluguel com mais precisão e confiança.</p>", unsafe_allow_html=True)
 
 st.write("")
 st.write("")
@@ -91,8 +91,8 @@ with col2:
 with col3:
     st.markdown("""
     <div class="card">
-        <h3>🌎 Imóveis em qualquer região</h3>
-        <p>Nosso modelo permite adicionar novas localidades de forma dinâmica.</p>
+        <h3>🌎 Grandes cidades do Brasil</h3>
+        <p>Modelo treinado com dados reais de aluguel em São Paulo, Rio de Janeiro, Belo Horizonte, Porto Alegre e Campinas.</p>
     </div>
     """, unsafe_allow_html=True)
 

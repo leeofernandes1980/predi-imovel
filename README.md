@@ -10,7 +10,7 @@ Para testar o modelo em tempo real, acesse o link abaixo:
 
 ---
 
-Aplicação web desenvolvida com **Streamlit** e **Machine Learning** para estimar o preço de imóveis residenciais a partir de características estruturais e de localização.
+Aplicação web desenvolvida com **Streamlit** e **Machine Learning** para estimar o valor de **aluguel** de imóveis residenciais em grandes cidades brasileiras, a partir de características estruturais do imóvel.
 
 O projeto integra **modelo de rede neural treinado com TensorFlow/Keras**, **pré-processamento com Scikit-learn** e uma **interface visual moderna**, realizado para um trabalho para minha Pós-graduação em Inteligência Artificial e Machine Learning.
 
@@ -18,7 +18,24 @@ O projeto integra **modelo de rede neural treinado com TensorFlow/Keras**, **pr�
 
 ## 🎯 Objetivo do Projeto
 
-Fornecer uma **estimativa automatizada de valor imobiliário**, auxiliando corretores, estudantes e entusiastas de ciência de dados a compreenderem como modelos de aprendizado de máquina podem apoiar decisões no mercado imobiliário.
+Fornecer uma **estimativa automatizada de valor de aluguel imobiliário**, auxiliando corretores, estudantes e entusiastas de ciência de dados a compreenderem como modelos de aprendizado de máquina podem apoiar decisões no mercado imobiliário.
+
+---
+
+## 🌎 Cidades Cobertas
+
+O modelo é treinado com **dados reais** de anúncios de aluguel em 5 grandes cidades brasileiras:
+
+* São Paulo
+* Rio de Janeiro
+* Belo Horizonte
+* Porto Alegre
+* Campinas
+
+> Não existe hoje uma base pública e gratuita de preços reais de imóveis com granularidade de
+> anúncio individual cobrindo outras capitais (Salvador, Recife, Fortaleza, Brasília, Curitiba
+> etc.) sem recorrer a raspagem de portais imobiliários — veja [`data/README.md`](data/README.md)
+> para detalhes e ideias de próximos passos.
 
 ---
 
@@ -28,30 +45,35 @@ Fornecer uma **estimativa automatizada de valor imobiliário**, auxiliando corre
 * Framework: **TensorFlow / Keras**
 * Arquitetura:
 
-  * Camada Dense (64 neurônios)
-  * Camada Dense (32 neurônios)
-  * Camada de saída (1 neurônio – preço)
+  * Camada Dense (64 neurônios, ReLU)
+  * Dropout (10%)
+  * Camada Dense (32 neurônios, ReLU)
+  * Camada de saída (1 neurônio – valor do aluguel)
+* Treinamento: `adam`, `mse`, com `EarlyStopping` monitorando a perda de validação
 * Pré-processamento:
 
   * **StandardScaler** para variáveis numéricas
+  * **OneHotEncoder** para a cidade
 * Persistência:
 
   * Modelo salvo em `.keras`
-  * Scaler salvo em `.pkl`
+  * Pipeline de pré-processamento salvo em `.pkl`
+* Script de treino: [`train_model.py`](train_model.py) (reprodutível via `python train_model.py`)
 
 ---
 
 ## 🧾 Variáveis Utilizadas
 
+* Cidade
 * Área do imóvel (m²)
 * Número de quartos
 * Número de banheiros
 * Vagas de garagem
-* Idade do imóvel (anos)
-* Índice de segurança do bairro (1 a 3)
-* Latitude
-* Longitude
-* Bairro (codificado)
+* Andar (0 = casa/térreo)
+* Condomínio (R$)
+* IPTU (R$)
+* Aceita animais (sim/não)
+* Mobiliado (sim/não)
 
 ---
 
@@ -63,26 +85,18 @@ A interface foi construída com **Streamlit**, priorizando clareza visual e usab
 
 * Formulário interativo para entrada de dados
 * Validações automáticas
-* Botão de cálculo do preço estimado
-* Exibição clara do resultado
+* Botão de cálculo do aluguel estimado
+* Exibição do aluguel estimado e do total mensal (aluguel + condomínio + IPTU)
 * Layout responsivo e organizado
 
 ---
 
 ## 📸 Capturas de Tela
 
-### Tela Inicial do Sistema
-
-> Interface principal com formulário de entrada de dados do imóvel
-
+> As capturas abaixo são da versão anterior do projeto (preço de venda, dados sintéticos).
+> Serão atualizadas para refletir a nova interface de previsão de aluguel.
 
 ![Tela Inicial](images/tela_inicial.png)
-
-
-### Resultado da Previsão
-
-> Exibição do preço estimado após o cálculo
-
 
 ![Resultado](/images/resultado.png)
 
@@ -90,7 +104,7 @@ A interface foi construída com **Streamlit**, priorizando clareza visual e usab
 
 ## 🛠️ Tecnologias Utilizadas
 
-* Python 3.10+
+* Python 3.9–3.12 (TensorFlow 2.16 não roda em 3.13+)
 * Streamlit
 * TensorFlow / Keras
 * Scikit-learn
@@ -103,11 +117,17 @@ A interface foi construída com **Streamlit**, priorizando clareza visual e usab
 ## 📦 Estrutura do Projeto
 
 ```text
-📁 projeto-precificacao-imobiliaria
+📁 sistema-precificacao-imobiliaria-ia
 │
-├── app.py
+├── home.py
+├── pages/
+│   └── app_corretor.py
+├── train_model.py
+├── data/
+│   ├── houses_to_rent_v2.csv
+│   └── README.md
 ├── modelo_previsao_imoveis_final.keras
-├── scaler.pkl
+├── preprocessador_imoveis_final.pkl
 ├── requirements.txt
 ├── README.md
 └── images/
@@ -121,7 +141,11 @@ A interface foi construída com **Streamlit**, priorizando clareza visual e usab
 
 ```bash
 pip install -r requirements.txt
-streamlit run app.py
+
+# (opcional) treinar o modelo novamente a partir dos dados em data/
+python train_model.py
+
+streamlit run home.py
 ```
 
 A aplicação estará disponível em:
@@ -140,15 +164,27 @@ Projeto desenvolvido como parte dos estudos em **Inteligência Artificial e Mach
 * Pipeline de dados
 * Deploy de modelos em aplicações web
 
+O notebook [`Modelo_de_Previsão_de_Imóveis.ipynb`](Modelo_de_Previsão_de_Imóveis.ipynb) documenta a
+exploração acadêmica original do projeto (dados sintéticos, previsão de preço de venda). O
+pipeline em produção hoje (dados reais, previsão de aluguel, 5 cidades) está em
+[`train_model.py`](train_model.py).
+
 ---
 
-## 👩‍💻 Autora
+## 👤 Autoria
 
-**Larissa Pelissari**
-Designer UX/UI e Desenvolvedora de Software, apaixonada por criar experiências digitais inteligentes e acessíveis.
+Este repositório é um **fork adaptado** do projeto original de **Larissa Pelissari**
+(Designer UX/UI e Desenvolvedora de Software), que criou a versão inicial com dados
+sintéticos de venda de imóveis:
 
+💻 Upstream original: *https://github.com/LariPelissari/sistema-precificacao-imobiliaria-ia*
 🔗 LinkedIn: *https://www.linkedin.com/in/laripelissari/*
-💻 GitHub: *https://github.com/LariPelissari*
+
+A partir dele, **leeofernandes1980** adaptou o projeto para previsão de aluguel com
+dados reais em múltiplas grandes cidades brasileiras, com planos de ampliar a cobertura
+de cidades ao longo do tempo.
+
+💻 GitHub: *https://github.com/leeofernandes1980*
 
 ---
 
@@ -156,6 +192,7 @@ Designer UX/UI e Desenvolvedora de Software, apaixonada por criar experiências 
 
 Este projeto pode ser expandido com:
 
+* Mais cidades, à medida que surjam bases de dados reais e abertas
 * Faixa de confiança de preços
 * Visualização em mapa
 * Histórico de simulações
