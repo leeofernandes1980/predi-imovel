@@ -3,7 +3,7 @@ from streamlit_extras.colored_header import colored_header
 
 # ----------- CONFIGURAÇÃO DA PÁGINA -----------
 st.set_page_config(
-    page_title="Precificação Inteligente de Imóveis",
+    page_title="Predi-Imóvel",
     page_icon="🏡",
     layout="wide"
 )
@@ -57,7 +57,7 @@ body {
 
 
 # ----------- TÍTULO PRINCIPAL -----------
-st.markdown("<h1 class='big-title'>🏡 Precificação Inteligente de Imóveis</h1>", unsafe_allow_html=True)
+st.markdown("<h1 class='big-title'>🏡 Predi-Imóvel</h1>", unsafe_allow_html=True)
 st.markdown("<p class='sub-title'>Use inteligência artificial para prever valores de aluguel com mais precisão e confiança.</p>", unsafe_allow_html=True)
 
 st.write("")

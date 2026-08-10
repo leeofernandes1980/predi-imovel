@@ -32,9 +32,10 @@ def prever_aluguel(dados_entrada: dict) -> float:
 
 
 # --- 3. INTERFACE ---
-st.set_page_config(page_title="Previsão de Aluguel Imobiliário IA", layout="wide")
+st.set_page_config(page_title="Predi-Imóvel | Calculadora de Aluguel", layout="wide")
 
-st.title("🏡 Sistema Inteligente de Precificação de Aluguel")
+st.title("🏡 Predi-Imóvel")
+st.subheader("Calculadora de Aluguel")
 st.caption(
     "Modelo treinado com anúncios reais de aluguel em 5 grandes cidades brasileiras: "
     "São Paulo, Rio de Janeiro, Belo Horizonte, Porto Alegre e Campinas."

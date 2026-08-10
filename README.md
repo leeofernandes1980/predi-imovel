@@ -1,12 +1,13 @@
-# 🏡 Sistema Inteligente de Precificação Imobiliária
+# 🏡 Predi-Imóvel
 
 ## 🚀 Demonstração Direta
 
-Para testar o modelo em tempo real, acesse o link abaixo:
-
-[![Streamlit App](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://sistema-precificacao-imobiliaria.streamlit.app/)
-
-> **Dica:** Se o link acima exibir uma mensagem de "hibernação" (Zzzz), basta clicar em **"Yes, get this app back up!"** e aguardar alguns segundos para o servidor reiniciar.
+> 🚧 O deploy público desta versão (Predi-Imóvel, previsão de aluguel) ainda está sendo
+> configurado no Streamlit Community Cloud. Enquanto isso, veja como [rodar localmente](#️-como-executar-localmente).
+>
+> O [projeto original](https://github.com/LariPelissari/sistema-precificacao-imobiliaria-ia) do qual este é um fork
+> tem sua própria demo (preço de venda, dados sintéticos) em
+> [sistema-precificacao-imobiliaria.streamlit.app](https://sistema-precificacao-imobiliaria.streamlit.app/).
 
 ---
 
@@ -117,7 +118,7 @@ A interface foi construída com **Streamlit**, priorizando clareza visual e usab
 ## 📦 Estrutura do Projeto
 
 ```text
-📁 sistema-precificacao-imobiliaria-ia
+📁 predi-imovel
 │
 ├── home.py
 ├── pages/
@@ -140,6 +141,8 @@ A interface foi construída com **Streamlit**, priorizando clareza visual e usab
 ## ▶️ Como Executar Localmente
 
 ```bash
+git clone https://github.com/leeofernandes1980/predi-imovel.git
+cd predi-imovel
 pip install -r requirements.txt
 
 # (opcional) treinar o modelo novamente a partir dos dados em data/
