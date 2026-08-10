@@ -2,8 +2,11 @@
 
 ## 🚀 Demonstração Direta
 
-> 🚧 O deploy público desta versão (Predi-Imóvel, previsão de aluguel) ainda está sendo
-> configurado no Streamlit Community Cloud. Enquanto isso, veja como [rodar localmente](#️-como-executar-localmente).
+Para testar o modelo em tempo real, acesse o link abaixo:
+
+[![Streamlit App](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://predi-imovel.streamlit.app/)
+
+> **Dica:** Se o link acima exibir uma mensagem de "hibernação" (Zzzz), basta clicar em **"Yes, get this app back up!"** e aguardar alguns segundos para o servidor reiniciar.
 >
 > O [projeto original](https://github.com/LariPelissari/sistema-precificacao-imobiliaria-ia) do qual este é um fork
 > tem sua própria demo (preço de venda, dados sintéticos) em
