@@ -1,3 +1,5 @@
+import json
+
 import joblib
 import pandas as pd
 import streamlit as st
@@ -5,6 +7,7 @@ from tensorflow.keras.models import load_model
 
 MODEL_PATH = "modelo_previsao_imoveis_final.keras"
 PREPROCESSOR_PATH = "preprocessador_imoveis_final.pkl"
+FAIXAS_PATH = "faixas_aluguel.json"
 
 CIDADES_SUPORTADAS = [
     "São Paulo",
@@ -18,6 +21,8 @@ CIDADES_SUPORTADAS = [
 try:
     model = load_model(MODEL_PATH)
     preprocessador = joblib.load(PREPROCESSOR_PATH)
+    with open(FAIXAS_PATH, encoding="utf-8") as arquivo:
+        faixas = json.load(arquivo)
 except Exception as e:
     st.error(f"Erro ao carregar modelo ou preprocessador: {e}")
     st.stop()
@@ -94,3 +99,12 @@ if st.button("CALCULAR ALUGUEL ESTIMADO"):
     col_a, col_b = st.columns(2)
     col_a.metric("Aluguel Estimado", f"R$ {aluguel:,.2f}")
     col_b.metric("Total Mensal Estimado", f"R$ {total_estimado:,.2f}", help="Aluguel + condomínio + IPTU")
+
+    fator_min, fator_max = faixas[cidade_input]
+    st.info(
+        f"**Faixa provável do aluguel:** R\\$ {aluguel * fator_min:,.2f} a R\\$ {aluguel * fator_max:,.2f}"
+    )
+    st.caption(
+        f"Nos testes do modelo em {cidade_input}, cerca de metade dos anúncios ficou dentro "
+        "desta faixa em relação à estimativa. A outra metade ficou abaixo ou acima."
+    )

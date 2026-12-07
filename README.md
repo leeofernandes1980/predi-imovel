@@ -91,14 +91,12 @@ A interface foi construída com **Streamlit**, priorizando clareza visual e usab
 * Validações automáticas
 * Botão de cálculo do aluguel estimado
 * Exibição do aluguel estimado e do total mensal (aluguel + condomínio + IPTU)
+* Faixa provável do aluguel por cidade (metade central dos erros medidos no teste)
 * Layout responsivo e organizado
 
 ---
 
 ## 📸 Capturas de Tela
-
-> As capturas abaixo são da versão anterior do projeto (preço de venda, dados sintéticos).
-> Serão atualizadas para refletir a nova interface de previsão de aluguel.
 
 ![Tela Inicial](images/tela_inicial.png)
 
@@ -132,6 +130,7 @@ A interface foi construída com **Streamlit**, priorizando clareza visual e usab
 │   └── README.md
 ├── modelo_previsao_imoveis_final.keras
 ├── preprocessador_imoveis_final.pkl
+├── faixas_aluguel.json
 ├── requirements.txt
 ├── README.md
 └── images/
@@ -199,9 +198,7 @@ de cidades ao longo do tempo.
 Este projeto pode ser expandido com:
 
 * Mais cidades, à medida que surjam bases de dados reais e abertas
-* Faixa de confiança de preços
 * Visualização em mapa
 * Histórico de simulações
-* Deploy em nuvem (Streamlit Cloud)
 
 Sinta-se à vontade para evoluí-lo 🚀

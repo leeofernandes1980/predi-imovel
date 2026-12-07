@@ -11,7 +11,10 @@ Uso:
 Gera:
     modelo_previsao_imoveis_final.keras
     preprocessador_imoveis_final.pkl
+    faixas_aluguel.json
 """
+import json
+
 import joblib
 import numpy as np
 import pandas as pd
@@ -26,6 +29,7 @@ from tensorflow.keras.models import Sequential
 CSV_PATH = "data/houses_to_rent_v2.csv"
 MODEL_PATH = "modelo_previsao_imoveis_final.keras"
 PREPROCESSOR_PATH = "preprocessador_imoveis_final.pkl"
+FAIXAS_PATH = "faixas_aluguel.json"
 
 CIDADES_SUPORTADAS = [
     "São Paulo",
@@ -95,6 +99,21 @@ def construir_modelo(input_dim: int) -> Sequential:
     return model
 
 
+def calcular_faixas(y_real, y_previsto, cidades) -> dict:
+    """Faixa central (percentis 25 e 75) da razão aluguel anunciado / previsto, por cidade."""
+    razao = np.asarray(y_real) / np.asarray(y_previsto)
+    cidades = np.asarray(cidades)
+    return {
+        cidade: [round(float(q), 3) for q in np.quantile(razao[cidades == cidade], [0.25, 0.75])]
+        for cidade in CIDADES_SUPORTADAS
+    }
+
+
+def salvar_faixas(faixas: dict) -> None:
+    with open(FAIXAS_PATH, "w", encoding="utf-8") as arquivo:
+        json.dump(faixas, arquivo, ensure_ascii=False, indent=2)
+
+
 def main() -> None:
     df = carregar_dados()
     print(f"Amostras após limpeza: {len(df)}")
@@ -129,6 +148,7 @@ def main() -> None:
 
     modelo.save(MODEL_PATH)
     joblib.dump(preprocessador, PREPROCESSOR_PATH)
+    salvar_faixas(calcular_faixas(y_test, y_pred, X_test["city"]))
     print(f"\nModelo salvo em {MODEL_PATH}")
     print(f"Preprocessador salvo em {PREPROCESSOR_PATH}")
 
