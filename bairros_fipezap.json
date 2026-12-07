@@ -1,0 +1,112 @@
+{
+  "fonte": "Índice FipeZAP de Locação Residencial",
+  "mes": "outubro de 2026",
+  "url": "https://downloads.fipe.org.br/indices/fipezap/fipezap-202610-residencial-locacao.pdf",
+  "cidades": {
+    "São Paulo": {
+      "media_cidade": 66.16,
+      "bairros": {
+        "Bela Vista": 75.9,
+        "Itaim Bibi": 94.2,
+        "Jardins": 84.9,
+        "Moema": 86.0,
+        "Paraíso": 81.6,
+        "Perdizes": 70.2,
+        "Pinheiros": 100.3,
+        "Santana": 49.7,
+        "Vila Andrade": 54.1,
+        "Vila Mariana": 73.4
+      }
+    },
+    "Rio de Janeiro": {
+      "media_cidade": 61.91,
+      "bairros": {
+        "Barra da Tijuca": 75.3,
+        "Botafogo": 78.2,
+        "Copacabana": 77.3,
+        "Flamengo": 73.7,
+        "Ipanema": 117.4,
+        "Lagoa": 90.9,
+        "Laranjeiras": 65.1,
+        "Leblon": 124.5,
+        "Recreio dos Bandeirantes": 43.4,
+        "Tijuca": 39.2
+      }
+    },
+    "Belo Horizonte": {
+      "media_cidade": 51.29,
+      "bairros": {
+        "Belvedere": 66.9,
+        "Buritis": 52.5,
+        "Funcionários": 63.5,
+        "Gutierrez": 45.5,
+        "Lourdes": 68.4,
+        "Santo Agostinho": 76.6,
+        "Santo Antônio": 41.4,
+        "Savassi": 70.4,
+        "Serra": 48.9,
+        "Sion": 45.6
+      }
+    },
+    "Porto Alegre": {
+      "media_cidade": 47.11,
+      "bairros": {
+        "Bela Vista": 57.1,
+        "Centro Histórico": 37.1,
+        "Menino Deus": 41.8,
+        "Moinhos de Vento": 61.6,
+        "Montserrat": 70.8,
+        "Nonoai": 30.1,
+        "Petrópolis": 59.0,
+        "Praia de Belas": 59.5,
+        "Rio Branco": 58.1,
+        "Santa Tereza": 30.4
+      }
+    },
+    "Curitiba": {
+      "media_cidade": 50.01,
+      "bairros": {
+        "Ahú": 43.7,
+        "Bacacheri": 45.5,
+        "Batel": 55.2,
+        "Bigorrilho": 50.5,
+        "Cabral": 45.0,
+        "Centro": 54.7,
+        "Cidade Industrial de Curitiba": 49.4,
+        "Juvevê": 47.2,
+        "Portão": 45.9,
+        "Água Verde": 50.1
+      }
+    },
+    "Fortaleza": {
+      "media_cidade": 42.85,
+      "bairros": {
+        "Aldeota": 46.4,
+        "Centro": 30.1,
+        "Cocó": 46.4,
+        "Dionísio Torres": 41.9,
+        "Engenheiro Luciano Cavalcante": 51.2,
+        "Fátima": 28.2,
+        "Joaquim Távora": 25.9,
+        "Meireles": 54.0,
+        "Mucuripe": 59.4,
+        "Papicu": 33.2
+      }
+    },
+    "Manaus": {
+      "media_cidade": 53.41,
+      "bairros": {
+        "Adrianópolis": 67.8,
+        "Aleixo": 57.2,
+        "Centro": 45.0,
+        "Chapada": 53.7,
+        "Dom Pedro I": 52.7,
+        "Flores": 41.9,
+        "Japiim": 53.5,
+        "Nossa Senhora das Graças": 64.3,
+        "Parque 10 de Novembro": 54.3,
+        "Ponta Negra": 53.0
+      }
+    }
+  }
+}

@@ -10,6 +10,8 @@ PREPROCESSOR_PATH = "preprocessador_imoveis_final.pkl"
 FAIXAS_PATH = "faixas_aluguel.json"
 REFERENCIA_PATH = "referencia_mercado.json"
 CORRECAO_PATH = "correcao_precos.json"
+BAIRROS_PATH = "bairros_fipezap.json"
+MEDIA_DA_CIDADE = "Média da cidade"
 
 CIDADES_SUPORTADAS = [
     "São Paulo",
@@ -29,6 +31,8 @@ try:
         referencia = json.load(arquivo)
     with open(CORRECAO_PATH, encoding="utf-8") as arquivo:
         correcao = json.load(arquivo)
+    with open(BAIRROS_PATH, encoding="utf-8") as arquivo:
+        bairros = json.load(arquivo)
 except Exception as e:
     st.error(f"Erro ao carregar modelo ou preprocessador: {e}")
     st.stop()
@@ -64,6 +68,12 @@ st.caption(
 with st.sidebar:
     st.header("Localização")
     cidade_input = st.selectbox("Cidade:", CIDADES_SUPORTADAS + list(referencia["preco_m2"]))
+    dados_cidade = bairros["cidades"].get(cidade_input)
+    bairro_input = st.selectbox(
+        "Bairro:",
+        [MEDIA_DA_CIDADE] + (list(dados_cidade["bairros"]) if dados_cidade else []),
+        help="Só aparecem os bairros em destaque no informe FipeZAP. Para os demais, use a média da cidade.",
+    )
     andar_input = st.number_input(
         "Andar (0 = casa/térreo):", min_value=0, max_value=50, value=0
     )
@@ -73,7 +83,7 @@ usa_referencia = cidade_input in referencia["preco_m2"]
 if usa_referencia:
     st.warning(
         f"Para {cidade_input} não há previsão por IA. O valor é uma referência de mercado: "
-        "área × preço médio por m². Quartos, vagas, bairro e as demais características não entram na conta."
+        "área × preço médio por m² da cidade ou do bairro. Quartos, vagas e as demais características não entram na conta."
     )
 
 st.subheader("Dados Estruturais")
@@ -122,12 +132,25 @@ if st.button("CALCULAR ALUGUEL ESTIMADO"):
     else:
         aluguel = prever_aluguel(dados)
         rotulo = "Aluguel Estimado"
+
+    # Ajuste de bairro: relação entre o preço por m² do bairro e a média da cidade
+    fator_bairro = 1.0
+    if bairro_input != MEDIA_DA_CIDADE:
+        fator_bairro = dados_cidade["bairros"][bairro_input] / dados_cidade["media_cidade"]
+    aluguel *= fator_bairro
     total_estimado = aluguel + condominio_input + iptu_input
 
     st.header("💰 Resultado")
     col_a, col_b = st.columns(2)
     col_a.metric(rotulo, formatar_reais(aluguel))
     col_b.metric("Total Mensal Estimado", formatar_reais(total_estimado), help="Aluguel + condomínio + IPTU")
+
+    if bairro_input != MEDIA_DA_CIDADE:
+        st.caption(
+            f"Ajuste de bairro: {bairro_input} tem preço médio por m² {abs(fator_bairro - 1) * 100:.0f}% "
+            f"{'acima' if fator_bairro >= 1 else 'abaixo'} da média de {cidade_input} "
+            f"([{bairros['fonte']}]({bairros['url']}), {bairros['mes']}). É um ajuste aproximado."
+        )
 
     if usa_referencia:
         st.caption(

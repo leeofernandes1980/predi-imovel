@@ -41,6 +41,10 @@ por m² do [Índice FipeZAP](https://downloads.fipe.org.br/indices/fipezap/fipez
 outubro de 2026). Não é previsão do modelo. Os valores ficam em `referencia_mercado.json` e são
 atualizados manualmente.
 
+O campo **Bairro** (opcional) ajusta o valor pela relação entre o preço por m² do bairro e a média da
+cidade, usando os 10 bairros em destaque de cada cidade no informe FipeZAP de outubro de 2026
+(Campinas não tem essa lista). Os valores ficam em `bairros_fipezap.json`.
+
 > Os anúncios usados no treino são de 2020. O app corrige a previsão pela variação do aluguel de cada
 > cidade (FipeZAP, março de 2020 a outubro de 2026), e converte condomínio e IPTU digitados para valores
 > de 2020 pelo IPCA antes de consultar o modelo. É uma aproximação. Os fatores ficam em
@@ -143,6 +147,7 @@ A interface foi construída com **Streamlit**, priorizando clareza visual e usab
 ├── faixas_aluguel.json
 ├── referencia_mercado.json
 ├── correcao_precos.json
+├── bairros_fipezap.json
 ├── requirements.txt
 ├── README.md
 └── images/
