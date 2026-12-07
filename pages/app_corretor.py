@@ -9,6 +9,7 @@ MODEL_PATH = "modelo_previsao_imoveis_final.keras"
 PREPROCESSOR_PATH = "preprocessador_imoveis_final.pkl"
 FAIXAS_PATH = "faixas_aluguel.json"
 REFERENCIA_PATH = "referencia_mercado.json"
+CORRECAO_PATH = "correcao_precos.json"
 
 CIDADES_SUPORTADAS = [
     "São Paulo",
@@ -26,6 +27,8 @@ try:
         faixas = json.load(arquivo)
     with open(REFERENCIA_PATH, encoding="utf-8") as arquivo:
         referencia = json.load(arquivo)
+    with open(CORRECAO_PATH, encoding="utf-8") as arquivo:
+        correcao = json.load(arquivo)
 except Exception as e:
     st.error(f"Erro ao carregar modelo ou preprocessador: {e}")
     st.stop()
@@ -33,10 +36,13 @@ except Exception as e:
 
 # --- 2. FUNÇÃO DE PREVISÃO ---
 def prever_aluguel(dados_entrada: dict) -> float:
+    """Prevê o aluguel em preços atuais com um modelo treinado em preços de 2020."""
+    # Condomínio e IPTU são digitados em valores de hoje: voltam a 2020 pelo IPCA
     df = pd.DataFrame([dados_entrada])
+    df[["hoa", "property_tax"]] = df[["hoa", "property_tax"]] / correcao["fator_ipca"]
     X = preprocessador.transform(df)
     pred = model.predict(X)[0][0]
-    return float(pred)
+    return float(pred) * correcao["fator_aluguel"][dados_entrada["city"]]
 
 
 def formatar_reais(valor: float) -> str:
@@ -136,6 +142,9 @@ if st.button("CALCULAR ALUGUEL ESTIMADO"):
             f"Nos testes do modelo em {cidade_input}, cerca de metade dos anúncios ficou dentro "
             "desta faixa em relação à estimativa. A outra metade ficou abaixo ou acima."
         )
-        st.warning(
-            "O modelo foi treinado com anúncios de 2020. Os valores praticados hoje tendem a ser maiores."
+        alta = (correcao["fator_aluguel"][cidade_input] - 1) * 100
+        st.caption(
+            f"O modelo aprendeu com anúncios de 2020. O valor foi corrigido pela alta do aluguel em {cidade_input} "
+            f"de {correcao['mes_base']} a {correcao['mes_atual']} (+{alta:.0f}%, "
+            f"[FipeZAP]({correcao['fonte_aluguel']})). É uma aproximação, e a faixa acima não inclui o erro dessa correção."
         )

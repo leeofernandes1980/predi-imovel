@@ -41,7 +41,10 @@ por m² do [Índice FipeZAP](https://downloads.fipe.org.br/indices/fipezap/fipez
 outubro de 2026). Não é previsão do modelo. Os valores ficam em `referencia_mercado.json` e são
 atualizados manualmente.
 
-> Os anúncios usados no treino são de 2020, então as previsões tendem a ficar abaixo dos preços atuais.
+> Os anúncios usados no treino são de 2020. O app corrige a previsão pela variação do aluguel de cada
+> cidade (FipeZAP, março de 2020 a outubro de 2026), e converte condomínio e IPTU digitados para valores
+> de 2020 pelo IPCA antes de consultar o modelo. É uma aproximação. Os fatores ficam em
+> `correcao_precos.json` e são atualizados manualmente.
 
 > Não existe hoje uma base pública e gratuita de preços reais de imóveis com granularidade de
 > anúncio individual cobrindo outras capitais (Salvador, Recife, Fortaleza, Brasília, Curitiba
@@ -139,6 +142,7 @@ A interface foi construída com **Streamlit**, priorizando clareza visual e usab
 ├── preprocessador_imoveis_final.pkl
 ├── faixas_aluguel.json
 ├── referencia_mercado.json
+├── correcao_precos.json
 ├── requirements.txt
 ├── README.md
 └── images/

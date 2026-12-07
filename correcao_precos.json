@@ -1,0 +1,14 @@
+{
+  "mes_base": "março de 2020",
+  "mes_atual": "outubro de 2026",
+  "fonte_aluguel": "https://downloads.fipe.org.br/indices/fipezap/fipezap-serieshistoricas.xlsx",
+  "fator_aluguel": {
+    "São Paulo": 1.6164,
+    "Rio de Janeiro": 1.961,
+    "Belo Horizonte": 2.1564,
+    "Porto Alegre": 1.891,
+    "Campinas": 2.5205
+  },
+  "fonte_ipca": "IBGE, tabela 1737 (número-índice do IPCA)",
+  "fator_ipca": 1.4409
+}
