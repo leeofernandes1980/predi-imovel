@@ -28,7 +28,7 @@ body {
 
 .sub-title {
     font-size: 1.3rem;
-    color: #4a4a4a;
+    opacity: 0.85;
 }
 
 .card {
@@ -39,6 +39,10 @@ body {
     transition: 0.3s ease-in-out;
 }
 
+.card h3, .card p {
+    color: #31333f !important;
+}
+
 .card:hover {
     transform: translateY(-5px);
     box-shadow: 0 8px 28px rgba(0,0,0,0.18);
@@ -47,7 +51,6 @@ body {
 .footer {
     text-align: center;
     margin-top: 40px;
-    color: #333;
     opacity: 0.7;
     font-size: 0.9rem;
 }
