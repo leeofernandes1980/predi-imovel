@@ -1,0 +1,10 @@
+{
+  "fonte": "Índice FipeZAP de Locação Residencial",
+  "mes": "outubro de 2026",
+  "url": "https://downloads.fipe.org.br/indices/fipezap/fipezap-202610-residencial-locacao.pdf",
+  "preco_m2": {
+    "Curitiba": 50.01,
+    "Fortaleza": 42.85,
+    "Manaus": 53.41
+  }
+}

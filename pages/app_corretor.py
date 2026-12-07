@@ -8,6 +8,7 @@ from tensorflow.keras.models import load_model
 MODEL_PATH = "modelo_previsao_imoveis_final.keras"
 PREPROCESSOR_PATH = "preprocessador_imoveis_final.pkl"
 FAIXAS_PATH = "faixas_aluguel.json"
+REFERENCIA_PATH = "referencia_mercado.json"
 
 CIDADES_SUPORTADAS = [
     "São Paulo",
@@ -23,6 +24,8 @@ try:
     preprocessador = joblib.load(PREPROCESSOR_PATH)
     with open(FAIXAS_PATH, encoding="utf-8") as arquivo:
         faixas = json.load(arquivo)
+    with open(REFERENCIA_PATH, encoding="utf-8") as arquivo:
+        referencia = json.load(arquivo)
 except Exception as e:
     st.error(f"Erro ao carregar modelo ou preprocessador: {e}")
     st.stop()
@@ -36,21 +39,35 @@ def prever_aluguel(dados_entrada: dict) -> float:
     return float(pred)
 
 
+def formatar_reais(valor: float) -> str:
+    """Formata no padrão brasileiro: R$ 2.821,28."""
+    texto = f"{valor:,.2f}".replace(",", "_").replace(".", ",").replace("_", ".")
+    return f"R$ {texto}"
+
+
 # --- 3. INTERFACE ---
 st.set_page_config(page_title="Predi-Imóvel | Calculadora de Aluguel", layout="wide")
 
 st.title("🏡 Predi-Imóvel")
 st.subheader("Calculadora de Aluguel")
 st.caption(
-    "Modelo treinado com anúncios reais de aluguel em 5 grandes cidades brasileiras: "
-    "São Paulo, Rio de Janeiro, Belo Horizonte, Porto Alegre e Campinas."
+    "Previsão por IA: São Paulo, Rio de Janeiro, Belo Horizonte, Porto Alegre e Campinas. "
+    "Referência de mercado: Curitiba, Fortaleza e Manaus."
 )
 
 with st.sidebar:
     st.header("Localização")
-    cidade_input = st.selectbox("Cidade:", CIDADES_SUPORTADAS)
+    cidade_input = st.selectbox("Cidade:", CIDADES_SUPORTADAS + list(referencia["preco_m2"]))
     andar_input = st.number_input(
         "Andar (0 = casa/térreo):", min_value=0, max_value=50, value=0
+    )
+
+usa_referencia = cidade_input in referencia["preco_m2"]
+
+if usa_referencia:
+    st.warning(
+        f"Para {cidade_input} não há previsão por IA. O valor é uma referência de mercado: "
+        "área × preço médio por m². Quartos, vagas, bairro e as demais características não entram na conta."
     )
 
 st.subheader("Dados Estruturais")
@@ -92,19 +109,33 @@ if st.button("CALCULAR ALUGUEL ESTIMADO"):
         "city": cidade_input,
     }
 
-    aluguel = prever_aluguel(dados)
+    if usa_referencia:
+        preco_m2 = referencia["preco_m2"][cidade_input]
+        aluguel = area_input * preco_m2
+        rotulo = "Aluguel de Referência"
+    else:
+        aluguel = prever_aluguel(dados)
+        rotulo = "Aluguel Estimado"
     total_estimado = aluguel + condominio_input + iptu_input
 
     st.header("💰 Resultado")
     col_a, col_b = st.columns(2)
-    col_a.metric("Aluguel Estimado", f"R$ {aluguel:,.2f}")
-    col_b.metric("Total Mensal Estimado", f"R$ {total_estimado:,.2f}", help="Aluguel + condomínio + IPTU")
+    col_a.metric(rotulo, formatar_reais(aluguel))
+    col_b.metric("Total Mensal Estimado", formatar_reais(total_estimado), help="Aluguel + condomínio + IPTU")
 
-    fator_min, fator_max = faixas[cidade_input]
-    st.info(
-        f"**Faixa provável do aluguel:** R\\$ {aluguel * fator_min:,.2f} a R\\$ {aluguel * fator_max:,.2f}"
-    )
-    st.caption(
-        f"Nos testes do modelo em {cidade_input}, cerca de metade dos anúncios ficou dentro "
-        "desta faixa em relação à estimativa. A outra metade ficou abaixo ou acima."
-    )
+    if usa_referencia:
+        st.caption(
+            f"Fonte: [{referencia['fonte']}]({referencia['url']}), {referencia['mes']}. "
+            f"Preço médio em {cidade_input}: {formatar_reais(preco_m2)}/m².".replace("$", "\\$")
+        )
+    else:
+        fator_min, fator_max = faixas[cidade_input]
+        faixa = f"{formatar_reais(aluguel * fator_min)} a {formatar_reais(aluguel * fator_max)}"
+        st.info(f"**Faixa provável do aluguel:** {faixa}".replace("$", "\\$"))
+        st.caption(
+            f"Nos testes do modelo em {cidade_input}, cerca de metade dos anúncios ficou dentro "
+            "desta faixa em relação à estimativa. A outra metade ficou abaixo ou acima."
+        )
+        st.warning(
+            "O modelo foi treinado com anúncios de 2020. Os valores praticados hoje tendem a ser maiores."
+        )

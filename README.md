@@ -36,6 +36,13 @@ O modelo é treinado com **dados reais** de anúncios de aluguel em 5 grandes ci
 * Porto Alegre
 * Campinas
 
+Para **Curitiba, Fortaleza e Manaus** o app mostra uma **referência de mercado** (área × preço médio
+por m² do [Índice FipeZAP](https://downloads.fipe.org.br/indices/fipezap/fipezap-202610-residencial-locacao.pdf),
+outubro de 2026). Não é previsão do modelo. Os valores ficam em `referencia_mercado.json` e são
+atualizados manualmente.
+
+> Os anúncios usados no treino são de 2020, então as previsões tendem a ficar abaixo dos preços atuais.
+
 > Não existe hoje uma base pública e gratuita de preços reais de imóveis com granularidade de
 > anúncio individual cobrindo outras capitais (Salvador, Recife, Fortaleza, Brasília, Curitiba
 > etc.) sem recorrer a raspagem de portais imobiliários — veja [`data/README.md`](data/README.md)
@@ -131,6 +138,7 @@ A interface foi construída com **Streamlit**, priorizando clareza visual e usab
 ├── modelo_previsao_imoveis_final.keras
 ├── preprocessador_imoveis_final.pkl
 ├── faixas_aluguel.json
+├── referencia_mercado.json
 ├── requirements.txt
 ├── README.md
 └── images/
@@ -197,7 +205,7 @@ de cidades ao longo do tempo.
 
 Este projeto pode ser expandido com:
 
-* Mais cidades, à medida que surjam bases de dados reais e abertas
+* Previsão por IA em mais cidades, à medida que surjam bases de dados reais e abertas
 * Visualização em mapa
 * Histórico de simulações
 

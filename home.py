@@ -83,8 +83,8 @@ with col1:
 with col2:
     st.markdown("""
     <div class="card">
-        <h3>📊 Análises detalhadas</h3>
-        <p>Explore faixas de preço, métricas de qualidade e indicadores personalizados.</p>
+        <h3>📊 Faixa de preço</h3>
+        <p>Veja o aluguel estimado, o total mensal e a faixa provável do valor.</p>
     </div>
     """, unsafe_allow_html=True)
 
@@ -92,7 +92,7 @@ with col3:
     st.markdown("""
     <div class="card">
         <h3>🌎 Grandes cidades do Brasil</h3>
-        <p>Modelo treinado com dados reais de aluguel em São Paulo, Rio de Janeiro, Belo Horizonte, Porto Alegre e Campinas.</p>
+        <p>Previsão por IA em São Paulo, Rio de Janeiro, Belo Horizonte, Porto Alegre e Campinas. Referência de mercado em Curitiba, Fortaleza e Manaus.</p>
     </div>
     """, unsafe_allow_html=True)
 
