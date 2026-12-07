@@ -165,6 +165,12 @@ if st.button("CALCULAR ALUGUEL ESTIMADO"):
             f"Nos testes do modelo em {cidade_input}, cerca de metade dos anúncios ficou dentro "
             "desta faixa em relação à estimativa. A outra metade ficou abaixo ou acima."
         )
+        # Desvio observado em simulações contra a média FipeZAP (Porto Alegre não tem esse recorte)
+        if quartos_input == 1 and cidade_input != "Porto Alegre":
+            st.warning(
+                f"Para imóveis de 1 quarto em {cidade_input}, a estimativa tende a ficar abaixo do mercado. "
+                "Compare com anúncios da região antes de definir o preço."
+            )
         alta = (correcao["fator_aluguel"][cidade_input] - 1) * 100
         st.caption(
             f"O modelo aprendeu com anúncios de 2020. O valor foi corrigido pela alta do aluguel em {cidade_input} "
