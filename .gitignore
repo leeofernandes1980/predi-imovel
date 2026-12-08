@@ -3,3 +3,17 @@ venv/
 __pycache__/
 .ipynb_checkpoints/
 meus_dados/
+
+# Segredos e arquivos locais
+.env
+.env.*
+*.env
+*.key
+*.pem
+credentials.json
+credentials*.json
+.streamlit/secrets.toml
+.claude/settings.local.json
+
+# Atalho pessoal para abrir o app
+iniciar.bat

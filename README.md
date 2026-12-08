@@ -175,6 +175,14 @@ http://localhost:8501
 
 ---
 
+## 🔒 Proteção contra segredos
+
+Em cada clone, uma vez: instale o gitleaks (`winget install --id Gitleaks.Gitleaks`) e rode
+`git config core.hooksPath .githooks`. O pre-commit bloqueia commits com segredos, e o CI varre o
+histórico a cada push e pull request.
+
+---
+
 ## 🎓 Contexto Acadêmico
 
 Projeto desenvolvido como parte dos estudos em **Inteligência Artificial e Machine Learning**, com foco prático em:
