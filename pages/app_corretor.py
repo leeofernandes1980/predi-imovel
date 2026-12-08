@@ -5,6 +5,8 @@ import pandas as pd
 import streamlit as st
 from tensorflow.keras.models import load_model
 
+from portais import links_anuncios
+
 MODEL_PATH = "modelo_previsao_imoveis_final.keras"
 PREPROCESSOR_PATH = "preprocessador_imoveis_final.pkl"
 FAIXAS_PATH = "faixas_aluguel.json"
@@ -12,6 +14,9 @@ REFERENCIA_PATH = "referencia_mercado.json"
 CORRECAO_PATH = "correcao_precos.json"
 BAIRROS_PATH = "bairros_fipezap.json"
 MEDIA_DA_CIDADE = "Média da cidade"
+AREA_MAX_COMPACTO = 50
+MIN_ANUNCIOS = 3
+MAX_ANUNCIOS = 5
 
 CIDADES_SUPORTADAS = [
     "São Paulo",
@@ -22,9 +27,13 @@ CIDADES_SUPORTADAS = [
 ]
 
 # --- 1. ARQUIVOS DO MODELO ---
+@st.cache_resource(show_spinner=False)
+def carregar_modelo():
+    return load_model(MODEL_PATH), joblib.load(PREPROCESSOR_PATH)
+
+
 try:
-    model = load_model(MODEL_PATH)
-    preprocessador = joblib.load(PREPROCESSOR_PATH)
+    model, preprocessador = carregar_modelo()
     with open(FAIXAS_PATH, encoding="utf-8") as arquivo:
         faixas = json.load(arquivo)
     with open(REFERENCIA_PATH, encoding="utf-8") as arquivo:
@@ -55,7 +64,53 @@ def formatar_reais(valor: float) -> str:
     return f"R$ {texto}"
 
 
-# --- 3. INTERFACE ---
+# --- 3. COMPARAÇÃO COM ANÚNCIOS ---
+def comparar_anuncios(area: float, estimativa: float, chave: str):
+    """Mostra a mediana por m² dos anúncios digitados ao lado da estimativa."""
+    st.subheader("📋 Compare com anúncios reais")
+    st.caption(
+        f"Digite aluguel e área de {MIN_ANUNCIOS} a {MAX_ANUNCIOS} anúncios parecidos. "
+        "Use o valor do aluguel, sem condomínio e IPTU."
+    )
+    tabela = st.data_editor(
+        pd.DataFrame(
+            {"Aluguel (R$)": [None] * MAX_ANUNCIOS, "Área (m²)": [None] * MAX_ANUNCIOS},
+            index=[f"Anúncio {i}" for i in range(1, MAX_ANUNCIOS + 1)],
+            dtype=float,
+        ),
+        column_config={
+            "Aluguel (R$)": st.column_config.NumberColumn(min_value=1.0, format="%.2f"),
+            "Área (m²)": st.column_config.NumberColumn(min_value=1.0, format="%.0f"),
+        },
+        use_container_width=True,
+        key=chave,
+    )
+
+    validos = tabela.dropna()
+    if len(validos) < MIN_ANUNCIOS:
+        st.caption(f"Anúncios completos: {len(validos)} de pelo menos {MIN_ANUNCIOS}.")
+        return
+
+    mediana_m2 = float((validos["Aluguel (R$)"] / validos["Área (m²)"]).median())
+    pelos_anuncios = mediana_m2 * area
+    diferenca = (estimativa / pelos_anuncios - 1) * 100
+
+    col_a, col_b, col_c = st.columns(3)
+    col_a.metric("Mediana por m² dos anúncios", formatar_reais(mediana_m2))
+    col_b.metric(f"Pelos anúncios ({area:.0f} m²)", formatar_reais(pelos_anuncios))
+    col_c.metric("Estimativa do app", formatar_reais(estimativa))
+
+    if abs(diferenca) < 0.5:
+        st.caption("A estimativa do app está igual ao valor pelos anúncios.")
+    else:
+        st.caption(
+            f"A estimativa do app está {abs(diferenca):.0f}% "
+            f"{'acima' if diferenca > 0 else 'abaixo'} do valor pelos anúncios "
+            f"({len(validos)} informados). Preço anunciado pode ser maior que o fechado em contrato."
+        )
+
+
+# --- 4. INTERFACE ---
 st.set_page_config(page_title="Predi-Imóvel | Calculadora de Aluguel", layout="wide")
 
 st.title("🏡 Predi-Imóvel")
@@ -83,7 +138,8 @@ usa_referencia = cidade_input in referencia["preco_m2"]
 if usa_referencia:
     st.warning(
         f"Para {cidade_input} não há previsão por IA. O valor é uma referência de mercado: "
-        "área × preço médio por m² da cidade ou do bairro. Quartos, vagas e as demais características não entram na conta."
+        "área × preço médio por m² da cidade ou do bairro. Quartos, vagas e as demais características não entram na conta. "
+        "Ela pode ficar bem distante dos anúncios do bairro: compare antes de definir o preço."
     )
 
 st.subheader("Dados Estruturais")
@@ -98,8 +154,11 @@ with col2:
     vagas_input = st.number_input("Vagas Garagem:", 0, 10, 1)
 
 with col3:
-    condominio_input = st.number_input("Condomínio (R$):", 0.0, 6300.0, 500.0)
-    iptu_input = st.number_input("IPTU (R$):", 0.0, 3500.0, 100.0)
+    condominio_input = st.number_input("Condomínio (R$ por mês):", 0.0, 6300.0, 500.0)
+    iptu_input = st.number_input(
+        "IPTU (R$ por mês):", 0.0, 3500.0, 100.0,
+        help="Valor mensal. Se você tem o valor do ano, divida por 12.",
+    )
 
 st.subheader("Características Adicionais")
 col4, col5 = st.columns(2)
@@ -110,7 +169,11 @@ with col4:
 with col5:
     mobiliado_input = st.radio("Mobiliado?", ["Sim", "Não"], horizontal=True)
 
+# Depois do primeiro cálculo, o resultado fica na tela e acompanha as mudanças nos campos
 if st.button("CALCULAR ALUGUEL ESTIMADO"):
+    st.session_state["calculado"] = True
+
+if st.session_state.get("calculado"):
 
     dados = {
         "area": area_input,
@@ -166,9 +229,9 @@ if st.button("CALCULAR ALUGUEL ESTIMADO"):
             "desta faixa em relação à estimativa. A outra metade ficou abaixo ou acima."
         )
         # Desvio observado em simulações contra a média FipeZAP (Porto Alegre não tem esse recorte)
-        if quartos_input == 1 and cidade_input != "Porto Alegre":
+        if quartos_input == 1 and area_input <= AREA_MAX_COMPACTO and cidade_input != "Porto Alegre":
             st.warning(
-                f"Para imóveis de 1 quarto em {cidade_input}, a estimativa tende a ficar abaixo do mercado. "
+                f"Para imóveis compactos de 1 quarto em {cidade_input}, a estimativa tende a ficar abaixo do mercado. "
                 "Compare com anúncios da região antes de definir o preço."
             )
         alta = (correcao["fator_aluguel"][cidade_input] - 1) * 100
@@ -177,3 +240,15 @@ if st.button("CALCULAR ALUGUEL ESTIMADO"):
             f"de {correcao['mes_base']} a {correcao['mes_atual']} (+{alta:.0f}%, "
             f"[FipeZAP]({correcao['fonte_aluguel']})). É uma aproximação, e a faixa acima não inclui o erro dessa correção."
         )
+
+    st.subheader("🔎 Ver anúncios semelhantes")
+    bairro_busca = None if bairro_input == MEDIA_DA_CIDADE else bairro_input
+    links = links_anuncios(cidade_input, bairro_busca, quartos_input)
+    for coluna, (portal, url) in zip(st.columns(len(links)), links.items()):
+        coluna.link_button(f"Buscar no {portal}", url, use_container_width=True)
+    st.caption(
+        f"A busca usa cidade, bairro e quartos, mas o portal pode listar imóveis diferentes do pedido. "
+        f"Considere só os anúncios com {quartos_input} quarto(s) e área perto de {area_input:.0f} m²."
+    )
+
+    comparar_anuncios(area_input, aluguel, f"anuncios_{cidade_input}_{bairro_input}_{quartos_input}")
