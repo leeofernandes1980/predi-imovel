@@ -9,8 +9,7 @@ Uso:
     python train_model.py
 
 Gera:
-    modelo_previsao_imoveis_final.keras
-    preprocessador_imoveis_final.pkl
+    modelo_aluguel.joblib
     faixas_aluguel.json
 """
 import json
@@ -19,16 +18,14 @@ import joblib
 import numpy as np
 import pandas as pd
 from sklearn.compose import ColumnTransformer
-from sklearn.model_selection import train_test_split
-from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.ensemble import HistGradientBoostingRegressor
 from sklearn.metrics import mean_absolute_error, r2_score
-from tensorflow.keras.callbacks import EarlyStopping
-from tensorflow.keras.layers import Dense, Dropout
-from tensorflow.keras.models import Sequential
+from sklearn.model_selection import train_test_split
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import OrdinalEncoder
 
 CSV_PATH = "data/houses_to_rent_v2.csv"
-MODEL_PATH = "modelo_previsao_imoveis_final.keras"
-PREPROCESSOR_PATH = "preprocessador_imoveis_final.pkl"
+MODEL_PATH = "modelo_aluguel.joblib"
 FAIXAS_PATH = "faixas_aluguel.json"
 
 CIDADES_SUPORTADAS = [
@@ -43,6 +40,8 @@ NUM_COLS = ["area", "rooms", "bathroom", "parking_spaces", "floor", "hoa", "prop
 BIN_COLS = ["animal", "furniture"]
 CAT_COLS = ["city"]
 TARGET_COL = "rent_amount"
+# Campos em que um valor maior não pode reduzir o aluguel estimado
+CRESCENTES = ["area", "rooms", "bathroom", "parking_spaces", "hoa", "property_tax"]
 
 
 def carregar_dados(path: str = CSV_PATH) -> pd.DataFrame:
@@ -76,27 +75,31 @@ def carregar_dados(path: str = CSV_PATH) -> pd.DataFrame:
     return df[NUM_COLS + BIN_COLS + CAT_COLS + [TARGET_COL]]
 
 
-def construir_preprocessador() -> ColumnTransformer:
-    return ColumnTransformer(
-        transformers=[
-            ("num", StandardScaler(), NUM_COLS),
-            ("bin", "passthrough", BIN_COLS),
-            ("city", OneHotEncoder(categories=[CIDADES_SUPORTADAS], drop="first", handle_unknown="ignore"), CAT_COLS),
-        ]
-    )
+def construir_modelo() -> Pipeline:
+    """Gradient boosting com regras de coerência.
 
-
-def construir_modelo(input_dim: int) -> Sequential:
-    model = Sequential(
-        [
-            Dense(64, activation="relu", input_shape=(input_dim,)),
-            Dropout(0.1),
-            Dense(32, activation="relu"),
-            Dense(1, activation="linear"),
-        ]
+    Mantidos os demais campos, mais área, quartos, banheiros, vagas, condomínio ou IPTU
+    nunca reduzem o valor estimado. A perda precisa ser "suave" (Poisson): com
+    absolute_error o scikit-learn não garante essas regras.
+    """
+    colunas = ColumnTransformer(
+        transformers=[("city", OrdinalEncoder(categories=[CIDADES_SUPORTADAS]), CAT_COLS)],
+        remainder="passthrough",
     )
-    model.compile(optimizer="adam", loss="mse", metrics=["mae"])
-    return model
+    # A ordem na saída é: cidade, depois NUM_COLS e BIN_COLS como vieram na entrada
+    ordem = CAT_COLS + NUM_COLS + BIN_COLS
+    regressor = HistGradientBoostingRegressor(
+        loss="poisson",
+        learning_rate=0.03,
+        max_iter=600,
+        max_leaf_nodes=15,
+        min_samples_leaf=30,
+        categorical_features=[c in CAT_COLS for c in ordem],
+        monotonic_cst=[1 if c in CRESCENTES else 0 for c in ordem],
+        early_stopping=False,
+        random_state=42,
+    )
+    return Pipeline([("colunas", colunas), ("boosting", regressor)])
 
 
 def calcular_faixas(y_real, y_previsto, cidades) -> dict:
@@ -123,34 +126,19 @@ def main() -> None:
 
     X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
 
-    preprocessador = construir_preprocessador()
-    X_train_proc = preprocessador.fit_transform(X_train)
-    X_test_proc = preprocessador.transform(X_test)
+    # A ordem das colunas de entrada precisa ser NUM_COLS + BIN_COLS + CAT_COLS
+    modelo = construir_modelo()
+    modelo.fit(X_train, y_train)
 
-    modelo = construir_modelo(input_dim=X_train_proc.shape[1])
-    early_stop = EarlyStopping(monitor="val_loss", patience=15, restore_best_weights=True)
-
-    modelo.fit(
-        X_train_proc,
-        y_train,
-        validation_split=0.15,
-        epochs=200,
-        batch_size=32,
-        callbacks=[early_stop],
-        verbose=2,
-    )
-
-    y_pred = modelo.predict(X_test_proc).flatten()
+    y_pred = modelo.predict(X_test)
     mae = mean_absolute_error(y_test, y_pred)
     r2 = r2_score(y_test, y_pred)
     print(f"\nMAE no conjunto de teste: R$ {mae:,.2f}")
     print(f"R² no conjunto de teste: {r2:.3f}")
 
-    modelo.save(MODEL_PATH)
-    joblib.dump(preprocessador, PREPROCESSOR_PATH)
+    joblib.dump(modelo, MODEL_PATH, compress=3)
     salvar_faixas(calcular_faixas(y_test, y_pred, X_test["city"]))
     print(f"\nModelo salvo em {MODEL_PATH}")
-    print(f"Preprocessador salvo em {PREPROCESSOR_PATH}")
 
 
 if __name__ == "__main__":

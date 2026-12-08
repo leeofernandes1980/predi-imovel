@@ -16,7 +16,7 @@ Para testar o modelo em tempo real, acesse o link abaixo:
 
 Aplicação web desenvolvida com **Streamlit** e **Machine Learning** para estimar o valor de **aluguel** de imóveis residenciais em grandes cidades brasileiras, a partir de características estruturais do imóvel.
 
-O projeto integra **modelo de rede neural treinado com TensorFlow/Keras**, **pré-processamento com Scikit-learn** e uma **interface visual moderna**, realizado para um trabalho para minha Pós-graduação em Inteligência Artificial e Machine Learning.
+O projeto integra **modelo de gradient boosting treinado com Scikit-learn**, **pré-processamento com Scikit-learn** e uma **interface visual moderna**, realizado para um trabalho para minha Pós-graduação em Inteligência Artificial e Machine Learning.
 
 ---
 
@@ -59,23 +59,12 @@ cidade, usando os 10 bairros em destaque de cada cidade no informe FipeZAP de ou
 
 ## 🧠 Modelo de Machine Learning
 
-* Tipo: **Rede Neural Artificial (MLP)**
-* Framework: **TensorFlow / Keras**
-* Arquitetura:
-
-  * Camada Dense (64 neurônios, ReLU)
-  * Dropout (10%)
-  * Camada Dense (32 neurônios, ReLU)
-  * Camada de saída (1 neurônio – valor do aluguel)
-* Treinamento: `adam`, `mse`, com `EarlyStopping` monitorando a perda de validação
-* Pré-processamento:
-
-  * **StandardScaler** para variáveis numéricas
-  * **OneHotEncoder** para a cidade
-* Persistência:
-
-  * Modelo salvo em `.keras`
-  * Pipeline de pré-processamento salvo em `.pkl`
+* Tipo: **Gradient boosting** (`HistGradientBoostingRegressor`, Scikit-learn), com perda de Poisson
+* Regras de coerência: com os demais campos iguais, mais área, quartos, banheiros, vagas,
+  condomínio ou IPTU nunca reduzem o valor estimado
+* Teste (20% dos anúncios): erro médio de R$ 1.278 e erro mediano de 24%, em preços de 2020.
+  A rede neural usada antes ficava em R$ 1.307 e 26%
+* Persistência: pipeline completo salvo em `modelo_aluguel.joblib`
 * Script de treino: [`train_model.py`](train_model.py) (reprodutível via `python train_model.py`)
 
 ---
@@ -88,8 +77,8 @@ cidade, usando os 10 bairros em destaque de cada cidade no informe FipeZAP de ou
 * Número de banheiros
 * Vagas de garagem
 * Andar (0 = casa/térreo)
-* Condomínio (R$)
-* IPTU (R$)
+* Condomínio (R$ por mês)
+* IPTU (R$ por mês)
 * Aceita animais (sim/não)
 * Mobiliado (sim/não)
 
@@ -106,6 +95,13 @@ A interface foi construída com **Streamlit**, priorizando clareza visual e usab
 * Botão de cálculo do aluguel estimado
 * Exibição do aluguel estimado e do total mensal (aluguel + condomínio + IPTU)
 * Faixa provável do aluguel por cidade (metade central dos erros medidos no teste)
+* Segunda opinião pelo preço médio por m² do FipeZAP, com aviso quando difere mais de 25% da IA
+* Busca de anúncios semelhantes no QuintoAndar e no Chaves na Mão (o app não lê os anúncios)
+* Comparativo com a mediana por m² de 3 a 5 anúncios digitados
+* Página **Minhas pesquisas**: histórico, base própria de anúncios por bairro e exportação para Excel
+
+Para o histórico ficar salvo no seu computador, crie a pasta `meus_dados/` na raiz do projeto. Sem ela,
+os dados duram só enquanto a página estiver aberta.
 * Layout responsivo e organizado
 
 ---
@@ -120,9 +116,8 @@ A interface foi construída com **Streamlit**, priorizando clareza visual e usab
 
 ## 🛠️ Tecnologias Utilizadas
 
-* Python 3.9–3.12 (TensorFlow 2.16 não roda em 3.13+)
+* Python 3.12
 * Streamlit
-* TensorFlow / Keras
 * Scikit-learn
 * Pandas
 * NumPy
@@ -137,13 +132,15 @@ A interface foi construída com **Streamlit**, priorizando clareza visual e usab
 │
 ├── home.py
 ├── pages/
-│   └── app_corretor.py
+│   ├── app_corretor.py
+│   └── minhas_pesquisas.py
+├── portais.py
+├── armazenamento.py
 ├── train_model.py
 ├── data/
 │   ├── houses_to_rent_v2.csv
 │   └── README.md
-├── modelo_previsao_imoveis_final.keras
-├── preprocessador_imoveis_final.pkl
+├── modelo_aluguel.joblib
 ├── faixas_aluguel.json
 ├── referencia_mercado.json
 ├── correcao_precos.json
@@ -216,6 +213,5 @@ Este projeto pode ser expandido com:
 
 * Previsão por IA em mais cidades, à medida que surjam bases de dados reais e abertas
 * Visualização em mapa
-* Histórico de simulações
 
 Sinta-se à vontade para evoluí-lo 🚀

@@ -2,8 +2,7 @@ streamlit==1.38.0
 pandas==2.2.2
 numpy==1.26.4
 scikit-learn==1.5.1
-tensorflow==2.16.1
 joblib==1.4.2
 streamlit-extras
 
-# Observação: tensorflow==2.16.1 requer Python 3.9-3.12 (não roda em 3.13+).
+# Observação: as versões fixadas acima foram testadas com Python 3.12.

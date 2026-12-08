@@ -1,14 +1,14 @@
 import json
+from datetime import date
 
 import joblib
 import pandas as pd
 import streamlit as st
-from tensorflow.keras.models import load_model
 
+import armazenamento
 from portais import links_anuncios
 
-MODEL_PATH = "modelo_previsao_imoveis_final.keras"
-PREPROCESSOR_PATH = "preprocessador_imoveis_final.pkl"
+MODEL_PATH = "modelo_aluguel.joblib"
 FAIXAS_PATH = "faixas_aluguel.json"
 REFERENCIA_PATH = "referencia_mercado.json"
 CORRECAO_PATH = "correcao_precos.json"
@@ -17,6 +17,14 @@ MEDIA_DA_CIDADE = "Média da cidade"
 AREA_MAX_COMPACTO = 50
 MIN_ANUNCIOS = 3
 MAX_ANUNCIOS = 5
+# IPTU mensal por m² acima do qual só 5% dos anúncios da base estavam (em valores de hoje)
+IPTU_M2_ALTO = {
+    "São Paulo": 9.0,
+    "Rio de Janeiro": 6.5,
+    "Belo Horizonte": 6.2,
+    "Porto Alegre": 3.8,
+    "Campinas": 3.5,
+}
 
 CIDADES_SUPORTADAS = [
     "São Paulo",
@@ -29,11 +37,11 @@ CIDADES_SUPORTADAS = [
 # --- 1. ARQUIVOS DO MODELO ---
 @st.cache_resource(show_spinner=False)
 def carregar_modelo():
-    return load_model(MODEL_PATH), joblib.load(PREPROCESSOR_PATH)
+    return joblib.load(MODEL_PATH)
 
 
 try:
-    model, preprocessador = carregar_modelo()
+    model = carregar_modelo()
     with open(FAIXAS_PATH, encoding="utf-8") as arquivo:
         faixas = json.load(arquivo)
     with open(REFERENCIA_PATH, encoding="utf-8") as arquivo:
@@ -43,7 +51,7 @@ try:
     with open(BAIRROS_PATH, encoding="utf-8") as arquivo:
         bairros = json.load(arquivo)
 except Exception as e:
-    st.error(f"Erro ao carregar modelo ou preprocessador: {e}")
+    st.error(f"Erro ao carregar o modelo ou os dados: {e}")
     st.stop()
 
 
@@ -53,8 +61,7 @@ def prever_aluguel(dados_entrada: dict) -> float:
     # Condomínio e IPTU são digitados em valores de hoje: voltam a 2020 pelo IPCA
     df = pd.DataFrame([dados_entrada])
     df[["hoa", "property_tax"]] = df[["hoa", "property_tax"]] / correcao["fator_ipca"]
-    X = preprocessador.transform(df)
-    pred = model.predict(X)[0][0]
+    pred = model.predict(df)[0]
     return float(pred) * correcao["fator_aluguel"][dados_entrada["city"]]
 
 
@@ -89,7 +96,14 @@ def comparar_anuncios(area: float, estimativa: float, chave: str):
     validos = tabela.dropna()
     if len(validos) < MIN_ANUNCIOS:
         st.caption(f"Anúncios completos: {len(validos)} de pelo menos {MIN_ANUNCIOS}.")
-        return
+        return validos, None
+
+    diferentes = validos[(validos["Área (m²)"] < area * 0.6) | (validos["Área (m²)"] > area * 1.4)]
+    if len(diferentes):
+        st.warning(
+            f"{', '.join(diferentes.index)}: área muito diferente de {area:.0f} m². "
+            "Apague a linha ou troque por um anúncio mais parecido."
+        )
 
     mediana_m2 = float((validos["Aluguel (R$)"] / validos["Área (m²)"]).median())
     pelos_anuncios = mediana_m2 * area
@@ -108,6 +122,7 @@ def comparar_anuncios(area: float, estimativa: float, chave: str):
             f"{'acima' if diferenca > 0 else 'abaixo'} do valor pelos anúncios "
             f"({len(validos)} informados). Preço anunciado pode ser maior que o fechado em contrato."
         )
+    return validos, pelos_anuncios
 
 
 # --- 4. INTERFACE ---
@@ -129,6 +144,12 @@ with st.sidebar:
         [MEDIA_DA_CIDADE] + (list(dados_cidade["bairros"]) if dados_cidade else []),
         help="Só aparecem os bairros em destaque no informe FipeZAP. Para os demais, use a média da cidade.",
     )
+    outro_bairro = ""
+    if bairro_input == MEDIA_DA_CIDADE:
+        outro_bairro = st.text_input(
+            "Outro bairro (opcional):",
+            help="Usado na busca de anúncios e na sua base. O valor continua sendo o da média da cidade.",
+        ).strip()
     andar_input = st.number_input(
         "Andar (0 = casa/térreo):", min_value=0, max_value=50, value=0
     )
@@ -202,6 +223,7 @@ if st.session_state.get("calculado"):
         fator_bairro = dados_cidade["bairros"][bairro_input] / dados_cidade["media_cidade"]
     aluguel *= fator_bairro
     total_estimado = aluguel + condominio_input + iptu_input
+    bairro_nome = outro_bairro if bairro_input == MEDIA_DA_CIDADE else bairro_input
 
     st.header("💰 Resultado")
     col_a, col_b = st.columns(2)
@@ -241,9 +263,28 @@ if st.session_state.get("calculado"):
             f"[FipeZAP]({correcao['fonte_aluguel']})). É uma aproximação, e a faixa acima não inclui o erro dessa correção."
         )
 
+    # Segunda opinião: preço médio por m² do FipeZAP, sem IA
+    if not usa_referencia and dados_cidade:
+        m2 = dados_cidade["bairros"].get(bairro_input, dados_cidade["media_cidade"])
+        pelo_indice = area_input * m2
+        st.caption(
+            f"Segunda opinião (área × preço médio por m² do FipeZAP): {formatar_reais(pelo_indice)}."
+            .replace("$", "\\$")
+        )
+        if abs(aluguel / pelo_indice - 1) > 0.25:
+            st.warning(
+                "A estimativa da IA e o FipeZAP diferem mais de 25%. "
+                "Neste caso, decida pelos anúncios comparáveis."
+            )
+
+    if not usa_referencia and iptu_input > area_input * IPTU_M2_ALTO[cidade_input]:
+        st.warning(
+            f"IPTU alto para {area_input:.0f} m² em {cidade_input}. Confira se é o valor por mês: "
+            "um IPTU alto aumenta bastante a estimativa."
+        )
+
     st.subheader("🔎 Ver anúncios semelhantes")
-    bairro_busca = None if bairro_input == MEDIA_DA_CIDADE else bairro_input
-    links = links_anuncios(cidade_input, bairro_busca, quartos_input)
+    links = links_anuncios(cidade_input, bairro_nome or None, quartos_input)
     for coluna, (portal, url) in zip(st.columns(len(links)), links.items()):
         coluna.link_button(f"Buscar no {portal}", url, use_container_width=True)
     st.caption(
@@ -251,4 +292,41 @@ if st.session_state.get("calculado"):
         f"Considere só os anúncios com {quartos_input} quarto(s) e área perto de {area_input:.0f} m²."
     )
 
-    comparar_anuncios(area_input, aluguel, f"anuncios_{cidade_input}_{bairro_input}_{quartos_input}")
+    validos, pelos_anuncios = comparar_anuncios(
+        area_input, aluguel, f"anuncios_{cidade_input}_{bairro_nome}_{quartos_input}"
+    )
+
+    base = armazenamento.carregar("anuncios")
+    base = base[
+        (base["cidade"] == cidade_input)
+        & (base["bairro"].str.casefold() == bairro_nome.casefold())
+        & (base["quartos"] == quartos_input)
+    ] if not base.empty else base
+    if len(base) >= MIN_ANUNCIOS:
+        mediana_base = float((base["aluguel"] / base["area"]).median())
+        st.info(
+            f"**Sua base** em {bairro_nome or cidade_input}, {quartos_input} quarto(s): {len(base)} anúncios, "
+            f"{formatar_reais(mediana_base)}/m², ou {formatar_reais(mediana_base * area_input)} "
+            f"para {area_input:.0f} m². Mais antigo: {base['data'].min()}.".replace("$", "\\$")
+        )
+
+    st.subheader("💾 Salvar pesquisa")
+    anotacao = st.text_input("Anotação (endereço, cliente, link):")
+    if st.button("Salvar pesquisa"):
+        hoje = date.today().isoformat()
+        armazenamento.acrescentar("pesquisas", [{
+            "data": hoje, "cidade": cidade_input, "bairro": bairro_nome, "area": area_input,
+            "quartos": quartos_input, "banheiros": banheiros_input, "vagas": vagas_input,
+            "condominio": condominio_input, "iptu": iptu_input, "estimativa_app": round(aluguel, 2),
+            "valor_pelos_anuncios": None if pelos_anuncios is None else round(pelos_anuncios, 2),
+            "qtd_anuncios": len(validos), "anotacao": anotacao,
+        }])
+        if len(validos):
+            armazenamento.acrescentar("anuncios", [
+                {"data": hoje, "cidade": cidade_input, "bairro": bairro_nome, "quartos": quartos_input,
+                 "aluguel": linha["Aluguel (R$)"], "area": linha["Área (m²)"]}
+                for _, linha in validos.iterrows()
+            ])
+        st.success("Pesquisa salva. Veja em \"minhas pesquisas\", no menu ao lado.")
+        if not armazenamento.grava_em_disco():
+            st.caption("Aqui os dados somem ao fechar a página: baixe o arquivo em \"minhas pesquisas\".")

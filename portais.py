@@ -1,5 +1,6 @@
 """Links de busca de aluguel nos portais. Só montam o endereço: o app não lê os anúncios."""
 
+import re
 import unicodedata
 
 UF = {
@@ -23,7 +24,7 @@ BAIRROS_CHAVES_NA_MAO = {
 
 def _slug(texto: str) -> str:
     sem_acento = unicodedata.normalize("NFKD", texto).encode("ascii", "ignore").decode()
-    return sem_acento.lower().replace(" ", "-")
+    return re.sub(r"[^a-z0-9]+", "-", sem_acento.lower()).strip("-")
 
 
 def links_anuncios(cidade: str, bairro: str | None, quartos: int) -> dict:

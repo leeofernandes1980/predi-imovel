@@ -121,6 +121,6 @@ with colB:
 st.write("")
 st.markdown("""
 <div class='footer'>
-    Desenvolvido com ❤️ usando Python, TensorFlow e Streamlit.
+    Desenvolvido com ❤️ usando Python, Scikit-learn e Streamlit.
 </div>
 """, unsafe_allow_html=True)
